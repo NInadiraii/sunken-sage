@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Sunken Age — World Map</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;1,400&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#060d1a;overflow:hidden;height:100vh;font-family:'Crimson Text',serif;}
+canvas{display:block;}
+#ui{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;}
+#title{position:absolute;top:0;left:0;right:0;text-align:center;padding:14px 0 10px;
+  background:linear-gradient(180deg,rgba(4,10,22,0.95) 60%,transparent);pointer-events:none;}
+#title h1{font-family:'Cinzel',serif;font-size:1.5rem;letter-spacing:.2em;
+  color:#d4a832;text-shadow:0 0 30px rgba(212,168,50,.5),0 2px 4px #000;}
+#title p{font-size:.8rem;color:#5a8aaa;letter-spacing:.12em;margin-top:3px;font-style:italic;}
+#tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .18s;z-index:30;max-width:290px;}
+#tip.show{opacity:1;}
+.tip-inner{background:rgba(4,10,22,.97);border:1px solid #8a6418;border-radius:3px;
+  padding:13px 15px;box-shadow:0 6px 30px rgba(0,0,0,.9),inset 0 1px 0 rgba(212,168,50,.1);}
+.tip-name{font-family:'Cinzel',serif;font-size:.95rem;color:#d4a832;margin-bottom:3px;}
+.tip-type{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:#4a9ebf;margin-bottom:8px;opacity:.85;}
+.tip-desc{font-size:.85rem;color:#c8b898;line-height:1.55;font-style:italic;}
+.tip-detail{font-size:.78rem;color:#7a9aaa;margin-top:7px;line-height:1.45;}
+#legend{position:absolute;bottom:18px;left:18px;background:rgba(4,10,22,.93);
+  border:1px solid rgba(138,100,24,.5);border-radius:3px;padding:12px 14px;pointer-events:none;}
+#legend h3{font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.14em;color:#d4a832;margin-bottom:8px;}
+.leg{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:.72rem;color:#8aacbc;}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+#compass{position:absolute;bottom:18px;right:18px;width:80px;height:80px;pointer-events:none;}
+#depthkey{position:absolute;top:80px;right:18px;background:rgba(4,10,22,.93);
+  border:1px solid rgba(138,100,24,.5);border-radius:3px;padding:11px 13px;pointer-events:none;}
+#depthkey h3{font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.14em;color:#d4a832;margin-bottom:7px;}
+.dk{display:flex;align-items:center;gap:7px;margin-bottom:4px;font-size:.7rem;color:#7a9aaa;}
+.dk-bar{width:22px;height:7px;border-radius:2px;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="title">
+    <h1>THE SUNKEN AGE</h1>
+    <p>The Drowned World &nbsp;·&nbsp; Hover to explore</p>
+  </div>
+  <div id="tip"><div class="tip-inner">
+    <div class="tip-name" id="tn"></div>
+    <div class="tip-type" id="tt"></div>
+    <div class="tip-desc" id="td"></div>
+    <div class="tip-detail" id="tdd"></div>
+  </div></div>
+  <div id="legend">
+    <h3>LEGEND</h3>
+    <div class="leg"><div class="leg-dot" style="background:#d4a832"></div>Fleet City</div>
+    <div class="leg"><div class="leg-dot" style="background:#6abf90"></div>Peak Settlement</div>
+    <div class="leg"><div class="leg-dot" style="background:#4a9ebf"></div>Ruin / Dive Site</div>
+    <div class="leg"><div class="leg-dot" style="background:#cc3333"></div>Danger Zone</div>
+    <div class="leg"><div class="leg-dot" style="background:#8844cc"></div>Deepcaller Site</div>
+  </div>
+  <svg id="compass" viewBox="0 0 80 80">
+    <circle cx="40" cy="40" r="36" fill="rgba(4,10,22,.85)" stroke="#7a5818" stroke-width="1.5"/>
+    <circle cx="40" cy="40" r="30" fill="none" stroke="#4a3808" stroke-width="0.5"/>
+    <polygon points="40,8 44,40 40,34 36,40" fill="#d4a832"/>
+    <polygon points="40,72 44,40 40,46 36,40" fill="#3a6a90" opacity=".8"/>
+    <polygon points="72,40 40,44 46,40 40,36" fill="#3a6a90" opacity=".6"/>
+    <polygon points="8,40 40,44 34,40 40,36" fill="#3a6a90" opacity=".6"/>
+    <polygon points="63,17 41,40 38,35 35,40" fill="#7a5818" opacity=".5"/>
+    <polygon points="17,17 41,40 38,35 43,40" fill="#7a5818" opacity=".5"/>
+    <polygon points="63,63 41,40 38,45 35,40" fill="#7a5818" opacity=".5"/>
+    <polygon points="17,63 41,40 38,45 43,40" fill="#7a5818" opacity=".5"/>
+    <circle cx="40" cy="40" r="3.5" fill="#d4a832"/>
+    <circle cx="40" cy="40" r="1.5" fill="#fff8e0"/>
+    <text x="40" y="5" text-anchor="middle" fill="#d4a832" font-size="9" font-family="Cinzel">N</text>
+    <text x="40" y="78" text-anchor="middle" fill="#4a8aaa" font-size="7" font-family="Cinzel">S</text>
+    <text x="76" y="43" text-anchor="middle" fill="#4a8aaa" font-size="7" font-family="Cinzel">E</text>
+    <text x="4"  y="43" text-anchor="middle" fill="#4a8aaa" font-size="7" font-family="Cinzel">W</text>
+  </svg>
+  <div id="depthkey">
+    <h3>DEPTH TIERS</h3>
+    <div class="dk"><div class="dk-bar" style="background:#1a4a7a"></div>Tier 1–2 · 0–50m</div>
+    <div class="dk"><div class="dk-bar" style="background:#0e2d50"></div>Tier 3 · ~200m</div>
+    <div class="dk"><div class="dk-bar" style="background:#071828"></div>Tier 4 · ~500m</div>
+    <div class="dk"><div class="dk-bar" style="background:#020508"></div>Tier 5 · Trench</div>
+  </div>
+</div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let W,H,t=0;
+const LOCS=[
+  {x:.38,y:.32,r:18,col:'#d4a832',glow:'rgba(212,168,50,.5)',type:'Fleet City',icon:'ship',
+   name:'Ironwake',desc:'The largest city-fleet in the world — forty thousand souls lashed together across hundreds of ships and platforms.',
+   detail:'Home of the Ironwake Compact. Districts: Upper Decks, Mid-Run, Underboards, Dive Yards. The dominant political power of the Drowned World.'},
+  {x:.66,y:.21,r:11,col:'#d4a832',glow:'rgba(212,168,50,.35)',type:'Fleet City',icon:'ship',
+   name:'The Drifting Market',desc:'A smaller fleet city that never anchors — it follows ocean currents in a loop, trading with every port in its path.',
+   detail:'Neutral ground. No Compact law applies here. Best place to sell unlicensed salvage.'},
+  {x:.19,y:.54,r:10,col:'#d4a832',glow:'rgba(212,168,50,.35)',type:'Fleet City',icon:'ship',
+   name:'Ashholm Fleet',desc:'A grim, militarized fleet city that broke from the Compact a generation ago.',
+   detail:'Independent. Hostile to Compact vessels. Potential Tide Runner ally. Excellent smiths.'},
+  {x:.73,y:.50,r:14,col:'#6abf90',glow:'rgba(106,191,144,.45)',type:'Peak Settlement',icon:'peak',
+   name:'Peak Voras',desc:'The highest Peak and seat of the Remnant Peaks coalition. Built into a mountain so steep its lower approaches are sheer cliff.',
+   detail:'Home of High Warden Damos Kael. Holds the pre-Unmooring archive. Accessible only by rope ladder or flying creature.'},
+  {x:.56,y:.62,r:8,col:'#6abf90',glow:'rgba(106,191,144,.3)',type:'Peak Settlement',icon:'peak',
+   name:'Stonecroft',desc:'A mid-sized Peak known for medicinal herb gardens and the only surviving pre-Unmooring printing press.',
+   detail:'Produces the Drowned World\'s only newspaper. Good source of historical records and medical supplies.'},
+  {x:.83,y:.37,r:7,col:'#6abf90',glow:'rgba(106,191,144,.3)',type:'Peak Settlement',icon:'peak',
+   name:'The Spires',desc:'Three mountain peaks connected by bridges that became a city in their own right.',
+   detail:'Highest concentration of Drowned Elves living among humans. Rich in ancient knowledge.'},
+  {x:.44,y:.51,r:13,col:'#4a9ebf',glow:'rgba(74,158,191,.45)',type:'Tier 3 Ruin',icon:'ruin',
+   name:'Aldenvoss',desc:'The former capital of the greatest pre-Unmooring kingdom. A century of diving and still not fully explored.',
+   detail:'Home to Vault Keepers. Streets intact, buildings sealed. The Deepcallers believe it still has a functioning purpose.'},
+  {x:.27,y:.37,r:9,col:'#4a9ebf',glow:'rgba(74,158,191,.3)',type:'Tier 2 Ruin',icon:'ruin',
+   name:'Harbor Graves',desc:'A submerged port where dozens of ships sank during the Unmooring — a forest of masts just below the surface.',
+   detail:'Shallow dive — Tier 2. Rich in salvage but packed with Saltjaws and Wreck Crabs.'},
+  {x:.61,y:.73,r:10,col:'#4a9ebf',glow:'rgba(74,158,191,.3)',type:'Tier 4 Ruin',icon:'ruin',
+   name:'Celestine Shelf',desc:'A vast underwater plateau where the Academy\'s outer gardens once stood. Strange crystal growths cover everything.',
+   detail:'The Mourner has been seen here. The Cartographer maps this area repeatedly. Something below is still active.'},
+  {x:.14,y:.70,r:7,col:'#4a9ebf',glow:'rgba(74,158,191,.3)',type:'Tier 2 Ruin',icon:'ruin',
+   name:'Ironbell Tower',desc:'A lighthouse that somehow still stands above water, its light still turning. The mechanism has no power source.',
+   detail:'Inside: a staircase descends below sea level to flooded chambers. Driftkin Swarms nest in the lower floors.'},
+  {x:.50,y:.84,r:22,col:'#cc3333',glow:'rgba(200,40,40,.6)',type:'DANGER — Tier 5',icon:'trench',
+   name:'The Mirror Trench',desc:'The deepest place in the Drowned World. The water above is unnaturally still — flat and reflective even in storms.',
+   detail:'The Celestine Academy lies at the bottom. The Trench Leviathan patrols the lower depths. Nothing that has dived here has returned. Until now.'},
+  {x:.31,y:.66,r:9,col:'#cc3333',glow:'rgba(200,40,40,.4)',type:'DANGER — Tier 3–4',icon:'current',
+   name:'The Black Current',desc:'An underwater river of dense dark water flowing from the direction of the Mirror Trench.',
+   detail:'The Deepcallers claim the Current is the Trench\'s breath. Chain Beasts have been spotted following it toward the surface.'},
+  {x:.76,y:.66,r:8,col:'#cc3333',glow:'rgba(200,40,40,.35)',type:'DANGER — Tier 3',icon:'danger',
+   name:'Screaming Shelf',desc:'An underwater cliff from which a low vibration emanates. Divers report hearing their own voices from below.',
+   detail:'Pale Stalkers hunt in packs here. The Deepcallers have a theory about the vibration they won\'t share freely.'},
+  {x:.48,y:.36,r:9,col:'#8844cc',glow:'rgba(136,68,204,.4)',type:'Deepcaller Site',icon:'eye',
+   name:'The Listening Post',desc:'A buoy-like structure anchored above deep water, used by Deepcallers to send and receive signals from below.',
+   detail:'The Voice communicates through this post. Monitored by the Compact. Visiting it openly draws attention.'},
+  {x:.24,y:.44,r:8,col:'#8844cc',glow:'rgba(136,68,204,.35)',type:'Deepcaller Site',icon:'eye',
+   name:"Thessaly's Anchorage",desc:'A small vessel anchored permanently at a deep-water location significant to the Deepcallers. Thessaly lives here.',
+   detail:'Safe house for Deepcaller initiates. The water below is inhabited by a Guardian the Deepcallers call the First Voice.'},
+];
+
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+window.addEventListener('resize',resize);resize();
+
+function drawShip(x,y,r,col){
+  const s=r*.5;ctx.save();ctx.translate(x,y);
+  ctx.beginPath();
+  ctx.moveTo(-s*2,s*.45);ctx.lineTo(-s*2.5,0);ctx.lineTo(-s*1.8,-s*.5);
+  ctx.lineTo(s*1.8,-s*.5);ctx.lineTo(s*2.5,0);ctx.lineTo(s*2,s*.45);ctx.closePath();
+  ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.moveTo(0,s*.4);ctx.lineTo(0,-s*2.6);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-s*1.1,-s*1.2);ctx.lineTo(s*1.1,-s*1.2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-s*1.0,-s*1.2);ctx.lineTo(0,-s*2.5);ctx.lineTo(s*1.0,-s*1.2);ctx.closePath();
+  ctx.fillStyle='rgba(255,240,180,.3)';ctx.fill();
+  ctx.beginPath();ctx.moveTo(0,-s*2.6);ctx.lineTo(s*1,s*-2.0);ctx.lineTo(0,-s*1.5);ctx.closePath();
+  ctx.fillStyle=col;ctx.fill();
+  ctx.restore();
+}
+
+function drawPeak(x,y,r,col){
+  const s=r*.55;ctx.save();ctx.translate(x,y);
+  const mts=[[-s*.85,s*.5,s*.65,s*2],[0,s*.5,s*.75,s*2.4],[s*.85,s*.5,s*.6,s*1.8]];
+  mts.forEach(([ox,base,w,h],i)=>{
+    ctx.beginPath();ctx.moveTo(ox-w*.5,base);ctx.lineTo(ox,base-h);ctx.lineTo(ox+w*.5,base);ctx.closePath();
+    ctx.fillStyle=i===1?col:'rgba(106,191,144,.55)';ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(ox,base-h);ctx.lineTo(ox-w*.15,base-h+h*.35);ctx.lineTo(ox+w*.15,base-h+h*.35);ctx.closePath();
+    ctx.fillStyle='rgba(240,238,228,.75)';ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawRuin(x,y,r,col){
+  const s=r*.45;ctx.save();ctx.translate(x,y);
+  // Pillars
+  [[-s*1.0,-s*.3],[s*.55,-s*.3]].forEach(([ox,oy])=>{
+    const ph=oy>-s*.5?s*1.1:s*1.5;
+    ctx.beginPath();ctx.rect(ox-s*.22,oy-ph,s*.44,ph);
+    ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1;ctx.stroke();
+  });
+  // Arch
+  ctx.beginPath();ctx.arc(0,-s*.35,s*.9,Math.PI,Math.PI*1.65);
+  ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.stroke();
+  // Rubble
+  [-s*.9,-s*.4,s*.1,s*.6,s*1.0].forEach((rx,i)=>{
+    ctx.beginPath();ctx.arc(rx,s*.85+Math.sin(i)*s*.15,s*.14,0,Math.PI*2);
+    ctx.fillStyle=`rgba(74,158,191,.55)`;ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawTrench(x,y,r){
+  const grd=ctx.createRadialGradient(x,y,0,x,y,r*1.2);
+  grd.addColorStop(0,'rgba(0,0,8,1)');grd.addColorStop(.45,'rgba(5,0,22,.95)');
+  grd.addColorStop(.75,'rgba(22,0,55,.7)');grd.addColorStop(1,'rgba(40,0,80,0)');
+  ctx.beginPath();ctx.arc(x,y,r*1.2,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+  for(let i=0;i<14;i++){
+    const a=i*Math.PI/7+t*.003;
+    const len=r*(.85+Math.sin(t*.022+i)*.18);
+    ctx.beginPath();ctx.moveTo(x+Math.cos(a)*r*.22,y+Math.sin(a)*r*.22);
+    ctx.lineTo(x+Math.cos(a)*len,y+Math.sin(a)*len);
+    ctx.strokeStyle=`rgba(90,0,180,${.25+Math.sin(t*.04+i)*.1})`;ctx.lineWidth=1.5;ctx.stroke();
+  }
+  const p=.6+Math.sin(t*.05)*.3;
+  ctx.beginPath();ctx.arc(x,y,r*.38,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(130,0,220,${p*.55})`;ctx.lineWidth=3;ctx.stroke();
+  ctx.beginPath();ctx.arc(x,y,r*.15,0,Math.PI*2);
+  ctx.fillStyle='rgba(180,0,255,.25)';ctx.fill();
+}
+
+function drawEye(x,y,r,col){
+  ctx.save();ctx.translate(x,y);
+  ctx.beginPath();ctx.ellipse(0,0,r*.72,r*.38,0,0,Math.PI*2);
+  ctx.fillStyle='rgba(10,2,24,.9)';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,r*.25,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,r*.1,0,Math.PI*2);ctx.fillStyle='rgba(210,160,255,.9)';ctx.fill();
+  for(let a=-60;a<=60;a+=24){
+    const rad=a*Math.PI/180+Math.PI/2;
+    ctx.beginPath();ctx.moveTo(Math.cos(rad)*r*.65,Math.sin(rad)*r*.36);
+    ctx.lineTo(Math.cos(rad)*r*1.1,Math.sin(rad)*r*.6);
+    ctx.strokeStyle=col+'88';ctx.lineWidth=1;ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCurrent(x,y,r,col){
+  ctx.save();ctx.translate(x,y);
+  for(let i=-1;i<=1;i++){
+    ctx.beginPath();ctx.moveTo(-r*.8,i*r*.28);
+    ctx.bezierCurveTo(-r*.2,i*r*.28-r*.2,r*.2,i*r*.28+r*.2,r*.8,i*r*.28);
+    ctx.strokeStyle=col;ctx.lineWidth=i===0?2:1.2;ctx.stroke();
+  }
+  ctx.beginPath();ctx.moveTo(r*.55,-r*.2);ctx.lineTo(r*.9,0);ctx.lineTo(r*.55,r*.2);ctx.closePath();
+  ctx.fillStyle=col;ctx.fill();
+  ctx.restore();
+}
+
+function drawDanger(x,y,r,col){
+  ctx.save();ctx.translate(x,y);
+  ctx.beginPath();ctx.moveTo(0,-r*.85);ctx.lineTo(r*.78,r*.55);ctx.lineTo(-r*.78,r*.55);ctx.closePath();
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=col;
+  ctx.fillRect(-r*.08,-r*.4,r*.16,r*.5);
+  ctx.beginPath();ctx.arc(0,r*.32,r*.11,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function getCurrentPts(){
+  const pts=[];
+  for(let i=0;i<=45;i++){
+    const f=i/45;
+    pts.push({x:(0.50+(0.31-0.50)*f+Math.sin(f*Math.PI*4)*.042)*W,
+              y:(0.84+(0.66-0.84)*f)*H});
+  }return pts;
+}
+
+function draw(){
+  t++;ctx.clearRect(0,0,W,H);
+  // BG
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#060d1a');bg.addColorStop(.35,'#091525');
+  bg.addColorStop(.7,'#0b1c30');bg.addColorStop(1,'#040810');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  // Trench depth glow
+  const tg=ctx.createRadialGradient(W*.5,H*.84,0,W*.5,H*.84,H*.55);
+  tg.addColorStop(0,'rgba(2,0,10,.92)');tg.addColorStop(.3,'rgba(6,0,20,.65)');
+  tg.addColorStop(.6,'rgba(12,4,35,.35)');tg.addColorStop(1,'transparent');
+  ctx.fillStyle=tg;ctx.fillRect(0,0,W,H);
+  // Grid
+  const g=Math.min(W,H)/12;
+  ctx.strokeStyle='rgba(26,58,100,.15)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=g){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=g){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // Waves
+  for(let i=0;i<18;i++){
+    const yb=H*(.04+i*.054);
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=5){
+      const y=yb+Math.sin(x/W*Math.PI*5+t*.008+i*.8)*6;
+      x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle=`rgba(20,55,100,${.1+Math.sin(i*.4)*.04})`;ctx.lineWidth=1;ctx.stroke();
+  }
+  // Particles
+  for(let i=0;i<80;i++){
+    const px=(Math.sin(i*137.5+t*.003)*.5+.5)*W;
+    const py=(Math.cos(i*97.3+t*.002)*.5+.5)*H;
+    ctx.beginPath();ctx.arc(px,py,1,0,Math.PI*2);
+    ctx.fillStyle=`rgba(60,120,200,${.1+Math.sin(t*.05+i)*.08})`;ctx.fill();
+  }
+  // Black Current
+  const cpts=getCurrentPts();
+  for(const [lw,a] of [[10,.5],[6,.65],[2.5,.85]]){
+    ctx.beginPath();ctx.moveTo(cpts[0].x,cpts[0].y);
+    cpts.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));
+    ctx.strokeStyle=`rgba(8,2,22,${a})`;ctx.lineWidth=lw;ctx.stroke();
+  }
+  const si=Math.floor(t*.3)%cpts.length;
+  if(cpts[si]){ctx.beginPath();ctx.arc(cpts[si].x,cpts[si].y,2,0,Math.PI*2);
+    ctx.fillStyle='rgba(80,40,160,.45)';ctx.fill();}
+  // Locations
+  const scale=Math.min(W,H)/900;
+  LOCS.forEach(loc=>{
+    const x=loc.x*W,y=loc.y*H,r=loc.r*scale;
+    // Glow
+    const gd=ctx.createRadialGradient(x,y,0,x,y,r*2.8);
+    gd.addColorStop(0,loc.glow);gd.addColorStop(1,'transparent');
+    ctx.beginPath();ctx.arc(x,y,r*2.8,0,Math.PI*2);ctx.fillStyle=gd;ctx.fill();
+    // Danger pulse
+    if(loc.col==='#cc3333'){
+      const p=.35+Math.sin(t*.06+loc.x*8)*.25;
+      ctx.beginPath();ctx.arc(x,y,r+6+Math.sin(t*.04)*3,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(200,40,40,${p})`;ctx.lineWidth=2;ctx.stroke();
+    }
+    // Icon
+    if(loc.icon==='ship')drawShip(x,y,r,loc.col);
+    else if(loc.icon==='peak')drawPeak(x,y,r,loc.col);
+    else if(loc.icon==='ruin')drawRuin(x,y,r,loc.col);
+    else if(loc.icon==='trench')drawTrench(x,y,r);
+    else if(loc.icon==='eye')drawEye(x,y,r,loc.col);
+    else if(loc.icon==='current')drawCurrent(x,y,r,loc.col);
+    else if(loc.icon==='danger')drawDanger(x,y,r,loc.col);
+    // Ring
+    ctx.beginPath();ctx.arc(x,y,r+3,0,Math.PI*2);
+    ctx.strokeStyle=loc.col+'66';ctx.lineWidth=1.5;ctx.stroke();
+    // Label
+    const fs=Math.max(10,r*.75);
+    ctx.font=`600 ${fs}px 'Crimson Text',serif`;
+    ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=8;
+    ctx.fillStyle=loc.col;ctx.fillText(loc.name,x,y+r+fs+4);
+    ctx.shadowBlur=0;
+  });
+  // Watermark
+  ctx.fillStyle='rgba(212,168,50,.025)';
+  ctx.font=`bold ${Math.min(W,H)*.07}px 'Cinzel',serif`;
+  ctx.textAlign='center';ctx.fillText('DROWNED WORLD',W/2,H/2+20);
+  requestAnimationFrame(draw);
+}
+
+const tip=document.getElementById('tip');
+canvas.addEventListener('mousemove',e=>{
+  const scale=Math.min(W,H)/900;
+  const hit=LOCS.find(l=>Math.hypot(e.clientX-l.x*W,e.clientY-l.y*H)<l.r*scale*2);
+  if(hit){
+    document.getElementById('tn').textContent=hit.name;
+    document.getElementById('tt').textContent=hit.type;
+    document.getElementById('td').textContent=hit.desc;
+    document.getElementById('tdd').textContent=hit.detail;
+    let tx=e.clientX+18,ty=e.clientY-10;
+    if(tx+300>W)tx=e.clientX-318;if(ty+230>H)ty=e.clientY-230;
+    tip.style.left=tx+'px';tip.style.top=ty+'px';
+    tip.classList.add('show');canvas.style.cursor='pointer';
+  }else{tip.classList.remove('show');canvas.style.cursor='default';}
+});
+canvas.addEventListener('mouseleave',()=>tip.classList.remove('show'));
+draw();
+</script>
+</body>
+</html>
